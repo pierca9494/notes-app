@@ -30,6 +30,19 @@ const STATUSES_BY_VIEW: Record<NotesView, readonly NoteStatus[]> = {
   archived: [NoteStatus.ARCHIVED],
 };
 
+/**
+ * NotesService handles business logic for note operations.
+ *
+ * Note: I'm intentionally not using a separate repository pattern (e.g., NotesRepository)
+ * to abstract CRUD operations from the service layer, even though this is a good practice
+ * in larger applications. This decision is based on:
+ * - TypeORM's Repository already provides sufficient abstraction for data access
+ * - Adding a custom repository layer would introduce unnecessary indirection for this
+ *   use case without significant benefits
+ *
+ * For larger applications or when CRUD operations become more complex or reusable,
+ * extracting to a custom repository would be the recommended approach.
+ */
 @Injectable()
 export class NotesService {
   constructor(
