@@ -1,0 +1,139 @@
+@use '../abstracts/variables' as *;
+@use '../abstracts/functions' as fn;
+@use '../abstracts/mixins' as mixins;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: fn.spacing(xs);
+  padding: fn.spacing(xs) fn.spacing(md);
+  border-radius: $radius-sm;
+  border: 1px solid transparent;
+  background: $color-accent;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background $transition-fast ease, transform $transition-fast ease,
+    box-shadow $transition-fast ease;
+
+  @include mixins.focus-ring();
+
+  &:hover {
+    background: $color-accent-strong;
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &--subtle {
+    background: transparent;
+    color: $color-text;
+    border-color: $color-border;
+
+    &:hover {
+      border-color: $color-accent;
+      color: $color-accent;
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &--icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border-radius: 50%;
+    position: relative;
+
+    svg {
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+
+    &:hover::after {
+      content: attr(aria-label);
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: fn.spacing(xs) fn.spacing(sm);
+      background: $color-text;
+      color: #fff;
+      border-radius: $radius-sm;
+      font-size: 0.75rem;
+      font-weight: 500;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      animation: tooltip-fade-in $transition-fast ease forwards;
+    }
+
+    &:hover::before {
+      content: '';
+      position: absolute;
+      top: calc(100% + 0.25rem);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 5px solid $color-text;
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0;
+      animation: tooltip-fade-in $transition-fast ease forwards;
+    }
+
+    &:disabled:hover::after,
+    &:disabled:hover::before {
+      display: none;
+    }
+  }
+
+  &--danger {
+    background: transparent;
+    color: $color-danger;
+    border-color: rgba($color-danger, 0.2);
+
+    &:hover {
+      border-color: $color-danger;
+      color: $color-danger;
+    }
+  }
+
+  &__spinner {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 2px solid rgba($color-danger, 0.2);
+    border-top-color: $color-danger;
+    animation: button-spinner 0.6s linear infinite;
+  }
+}
+
+@keyframes button-spinner {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+

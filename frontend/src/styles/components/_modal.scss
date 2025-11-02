@@ -1,0 +1,157 @@
+@use '../abstracts/functions' as fn;
+@use '../abstracts/variables' as *;
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+  }
+
+  &__content {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 540px);
+    padding: fn.spacing(lg);
+    background: #fff;
+    border-radius: fn.spacing(xs);
+    box-shadow: fn.shadow('sm');
+    display: flex;
+    flex-direction: column;
+    gap: fn.spacing(md);
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+  }
+
+  &__header-actions {
+    display: flex;
+    align-items: center;
+    gap: fn.spacing(xs);
+  }
+
+  &__close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: inherit;
+    position: relative;
+
+    &:hover::after {
+      content: attr(aria-label);
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 0.25rem 0.5rem;
+      background: $color-text;
+      color: #fff;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      animation: tooltip-fade-in 150ms ease forwards;
+    }
+
+    &:hover::before {
+      content: '';
+      position: absolute;
+      top: calc(100% + 0.25rem);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 5px solid $color-text;
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0;
+      animation: tooltip-fade-in 150ms ease forwards;
+    }
+
+    &:disabled:hover::after,
+    &:disabled:hover::before {
+      display: none;
+    }
+  }
+
+  &__view {
+    display: flex;
+    flex-direction: column;
+    gap: fn.spacing(lg);
+  }
+
+  &__view-section {
+    display: flex;
+    flex-direction: column;
+    gap: fn.spacing(xs);
+  }
+
+  &__view-content {
+    margin: 0;
+    font-size: 0.95rem;
+    color: $color-text;
+    word-wrap: break-word;
+
+    &--multiline {
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+  }
+
+  &__view-meta {
+    display: flex;
+    flex-direction: column;
+    gap: fn.spacing(xs);
+    padding-top: fn.spacing(md);
+    border-top: 1px solid $color-border;
+    font-size: 0.85rem;
+  }
+
+  &__view-meta-item {
+    display: flex;
+    gap: fn.spacing(xs);
+  }
+
+  &__view-meta-label {
+    font-weight: 600;
+    color: $color-text-muted;
+  }
+
+  &__view-meta-value {
+    color: $color-text;
+  }
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+

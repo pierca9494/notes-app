@@ -1,0 +1,117 @@
+@use '../abstracts/functions' as fn;
+@use '../abstracts/mixins' as mixins;
+@use '../abstracts/variables' as *;
+
+.form {
+  @include mixins.flex-stack(column, fn.spacing(md));
+
+  &--split {
+    gap: fn.spacing(lg);
+  }
+
+  &__grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: fn.spacing(lg);
+  }
+
+  &__column {
+    @include mixins.flex-stack(column, fn.spacing(md));
+    min-width: 0;
+  }
+
+  &__column--content {
+    .form__row {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .form__field--multiline {
+      height: 100%;
+    }
+  }
+
+  &__row {
+    @include mixins.flex-stack(column, fn.spacing(xs));
+    width: 100%;
+  }
+
+  &__row--stretch {
+    flex: 1;
+  }
+
+  &__label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__label {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  &__counter {
+    font-size: 0.75rem;
+    color: $color-text-muted;
+    font-weight: 500;
+  }
+
+  &__field {
+    border-radius: $radius-sm;
+    border: 1px solid $color-border;
+    padding: fn.spacing(sm);
+    background: #fff;
+    transition: border-color $transition-fast ease,
+      box-shadow $transition-fast ease;
+
+    @include mixins.focus-ring($color-accent);
+
+    &:focus {
+      border-color: $color-accent;
+    }
+  }
+
+  textarea.form__field {
+    min-height: 140px;
+    resize: vertical;
+  }
+
+  .form__field--multiline {
+    min-height: 100%;
+    resize: vertical;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: fn.spacing(sm);
+  }
+
+  &__error {
+    color: $color-danger;
+    font-size: 0.875rem;
+  }
+
+  &__hint {
+    font-size: 0.75rem;
+    color: $color-text-muted;
+    margin: 0;
+  }
+
+  @media (max-width: 900px) {
+    &__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__column {
+      gap: fn.spacing(sm);
+    }
+
+    .form__field--multiline {
+      min-height: 140px;
+    }
+  }
+}
+
