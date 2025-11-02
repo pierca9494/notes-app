@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CreateNotesTable1731000000000 implements MigrationInterface {
-  name = 'CreateNotesTable1731000000000';
+export class CreateNotesTable1762077390000 implements MigrationInterface {
+  name = 'CreateNotesTable1762077390000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";');
@@ -18,7 +18,7 @@ export class CreateNotesTable1731000000000 implements MigrationInterface {
       CREATE TABLE "notes" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "title" character varying(120) NOT NULL,
-        "content" text NOT NULL,
+        "content" character varying(1000) NOT NULL,
         "type" "notes_type_enum" NOT NULL DEFAULT 'simple',
         "status" "notes_status_enum" NOT NULL DEFAULT 'active',
         "created_at" TIMESTAMPTZ NOT NULL DEFAULT now(),
