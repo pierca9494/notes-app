@@ -1,0 +1,21 @@
+@use '../abstracts/functions' as fn;
+@use '../abstracts/mixins' as mixins;
+@use '../abstracts/variables' as *;
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: fn.spacing(xl) fn.spacing(md);
+  box-sizing: border-box;
+  overflow: hidden;
+
+  &__container {
+    width: min(100%, $container-width);
+    height: 100%;
+    @include mixins.flex-stack(column, fn.spacing(lg));
+  }
+}
+
+
