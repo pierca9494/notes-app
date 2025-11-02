@@ -26,6 +26,7 @@ import { UpdateNoteDto } from './dto/update-note.dto';
 import { NoteEntity } from './entities/note.entity';
 import { NotesService } from './notes.service';
 import { NoteStatus } from './constants';
+import { ErrorResponseDto } from '../common/dto/error-response.dto';
 
 type NotesView = 'active' | 'completed' | 'archived';
 
@@ -68,6 +69,7 @@ export class NotesController {
   @ApiResponse({
     status: 400,
     description: 'Invalid query parameters',
+    type: ErrorResponseDto,
   })
   getNotes(
     @Query('status', new ParseEnumPipe(NoteStatus, { optional: true }))
@@ -97,6 +99,7 @@ export class NotesController {
   @ApiResponse({
     status: 400,
     description: 'Invalid request data or validation failed',
+    type: ErrorResponseDto,
   })
   createNote(@Body() createNoteDto: CreateNoteDto): Promise<NoteEntity> {
     return this.notesService.create(createNoteDto);
@@ -126,10 +129,12 @@ export class NotesController {
   @ApiResponse({
     status: 400,
     description: 'Invalid request data or validation failed',
+    type: ErrorResponseDto,
   })
   @ApiResponse({
     status: 404,
     description: 'Note not found',
+    type: ErrorResponseDto,
   })
   updateNote(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -158,6 +163,7 @@ export class NotesController {
   @ApiResponse({
     status: 404,
     description: 'Note not found',
+    type: ErrorResponseDto,
   })
   archiveNote(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -185,6 +191,7 @@ export class NotesController {
   @ApiResponse({
     status: 404,
     description: 'Note not found',
+    type: ErrorResponseDto,
   })
   deleteNote(@Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
     return this.notesService.remove(id);
