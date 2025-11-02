@@ -14,6 +14,7 @@ RESTful API for a notes application built with NestJS, TypeORM, and PostgreSQL. 
 - [Validation Strategy](#validation-strategy)
 - [Logging Strategy](#logging-strategy)
 - [Configuration Management](#configuration-management)
+- [API Documentation (Swagger/OpenAPI)](#api-documentation-swaggeropenapi)
 
 ## Architecture Overview
 
@@ -24,6 +25,7 @@ This backend follows **NestJS**'s modular architecture pattern, organized around
 - **Configuration module** (`@nestjs/config`) for environment-based settings with runtime validation
 - **Structured logging** via Pino for production-ready observability
 - **Global validation pipe** with whitelisting to prevent injection of unexpected properties
+- **Global exception filter** for consistent error handling and user-friendly error messages
 
 The application exposes a RESTful API under the `/api` prefix with CORS enabled for frontend integration.
 
@@ -132,6 +134,9 @@ The `notes` table uses:
 
 - **UUID primary key** (`id`) with `uuid_generate_v4()` default
 - **PostgreSQL ENUMs** for `type` and `status` to enforce domain constraints at the database level
+- **Field length constraints**: 
+  - `title`: `character varying(120)` - Maximum 120 characters
+  - `content`: `character varying(1000)` - Maximum 1,000 characters
 - **Timestamps**: `created_at` and `updated_at` managed automatically by TypeORM
 - **Index**: `created_at DESC` index for efficient ordering
 
@@ -161,8 +166,21 @@ new ValidationPipe({
   whitelist: true,           // Strip unknown properties
   transform: true,           // Auto-transform to DTO types
   forbidUnknownValues: true, // Reject unknown properties
+  exceptionFactory: (errors) => {
+    // Custom exception factory formats validation errors as arrays
+    const messages = errors.map((error) => {
+      const constraints = error.constraints;
+      if (constraints) {
+        return Object.values(constraints).join(', ');
+      }
+      return `${error.property} has invalid value`;
+    });
+    return new BadRequestException(messages);
+  },
 })
 ```
+
+This configuration ensures that validation errors are consistently formatted and all unknown properties are rejected, preventing injection of unexpected data.
 
 ### DTO Validation
 
@@ -170,7 +188,17 @@ DTOs use `class-validator` decorators:
 
 - **CreateNoteDto**: `title` and `content` are required; `type` and `status` are optional (defaults applied in service)
 - **UpdateNoteDto**: All fields are optional for partial updates
-- **Constraints**: `@MaxLength(120)` on title, `@IsEnum()` for type/status, `@IsString()` and `@IsNotEmpty()` for text fields
+- **Constraints**: 
+  - `@MaxLength(120)` on title
+  - `@MaxLength(1000)` on content
+  - `@IsEnum()` for type/status
+  - `@IsString()` and `@IsNotEmpty()` for text fields
+
+**Field Length Limits:**
+- Title: Maximum 120 characters
+- Content: Maximum 1,000 characters
+
+These limits are enforced at both the DTO validation layer and the database level to ensure data integrity.
 
 ### Business Logic Validation
 
@@ -182,10 +210,43 @@ Beyond DTO validation, the service layer enforces:
 
 ### Error Handling
 
-Exceptions follow NestJS conventions:
+The application uses a **global exception filter** (`HttpExceptionFilter`) that provides consistent error responses across all endpoints. All errors are formatted with:
+
+```json
+{
+  "statusCode": 400,
+  "timestamp": "2024-01-15T10:30:00.000Z",
+  "path": "/api/notes",
+  "message": ["Error message here"],
+  "error": "Bad Request"
+}
+```
+
+**Exception Types:**
 - `NotFoundException` - Resource not found (404)
 - `BadRequestException` - Validation/business rule violations (400)
 - `ConflictException` - State conflicts (409, e.g., deleting non-archived note)
+
+**Database Error Handling:**
+The exception filter intelligently handles database constraint violations and converts them to user-friendly error messages:
+- **Content length violations**: "Content exceeds maximum length of 1,000 characters."
+- **Title length violations**: "Title exceeds maximum length of 120 characters."
+- **Unique constraint violations**: "A record with this value already exists."
+- **Null constraint violations**: "Required field is missing."
+
+This ensures that database-level errors are properly translated into HTTP responses without exposing internal implementation details.
+
+**Validation Error Formatting:**
+Validation errors from DTOs are automatically formatted as arrays of messages, allowing multiple validation errors to be returned in a single response:
+```json
+{
+  "statusCode": 400,
+  "message": [
+    "title must be a string",
+    "content must not be empty"
+  ]
+}
+```
 
 ## Logging Strategy
 
@@ -240,6 +301,72 @@ The config module loads from (in order):
 2. `.env` (default environment file)
 
 See `env.example` for the complete list of required and optional variables.
+
+## API Documentation (Swagger/OpenAPI)
+
+The backend API is fully documented using **Swagger/OpenAPI 3.0** specification, providing interactive documentation and machine-readable API schemas.
+
+### Accessing the Documentation
+
+When the server is running, the documentation is available at:
+
+- **Swagger UI**: `http://localhost:<port>/api/docs` - Interactive API documentation with try-it-out functionality
+- **OpenAPI JSON**: `http://localhost:<port>/api/docs-json` - Raw OpenAPI 3.0 specification in JSON format
+
+### Documentation Features
+
+The Swagger documentation includes:
+
+1. **Complete API Coverage**: All endpoints are documented with:
+   - Operation summaries and descriptions
+   - Request/response schemas
+   - Query parameters with examples
+   - Path parameters with UUID format specifications
+   - Request body schemas with validation constraints
+
+2. **DTO Documentation**: 
+   - **CreateNoteDto**: All fields documented with descriptions, examples, max length constraints, and enum values
+   - **UpdateNoteDto**: All optional fields documented with examples and constraints
+
+3. **Entity Documentation**:
+   - **NoteEntity**: Complete schema with all properties including:
+     - UUID format specification for `id`
+     - Enum documentation for `type` and `status`
+     - Date-time format for timestamps
+     - Field length constraints
+
+4. **Query Parameters**: All filtering options are documented:
+   - `status` - Enum values with descriptions
+   - `view` - Allowed values (`active`, `completed`, `archived`)
+   - `search` - Search term parameter with examples
+
+5. **Response Documentation**: 
+   - Success responses (200, 201, 204) with proper schema types
+   - Error responses (400, 404) with descriptions
+
+6. **Health Check Endpoint**: The health endpoint is documented under the `health` tag
+
+### API Tags
+
+The documentation is organized by tags:
+
+- **`notes`**: All note management operations (CRUD, archive)
+- **`health`**: Health check endpoint
+
+### Usage
+
+**For Developers:**
+- Use Swagger UI to explore available endpoints
+- Test API calls directly from the browser
+- View request/response schemas and examples
+
+**For Integration:**
+- Export the OpenAPI JSON specification
+- Import into API clients (Postman, Insomnia, etc.)
+- Generate client SDKs using OpenAPI generators
+- Use for API contract testing
+
+The documentation is automatically generated from code annotations, ensuring it stays in sync with the actual implementation.
 
 ---
 
