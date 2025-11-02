@@ -1,0 +1,24 @@
+@use 'sass:map';
+@use 'variables' as *;
+
+@function spacing($size) {
+  $value: map.get($spacing-scale, $size);
+
+  @if $value == null {
+    @error 'Unknown spacing size: #{ $size }';
+  }
+
+  @return $value;
+}
+
+@function shadow($level: 'sm') {
+  @if $level == 'sm' {
+    @return $shadow-sm;
+  }
+
+  @error 'Unknown shadow level: #{ $level }';
+}
+
+
+
+

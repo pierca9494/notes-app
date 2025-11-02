@@ -1,0 +1,29 @@
+@use 'variables' as *;
+@use 'functions' as fn;
+
+@mixin flex-stack($direction: column, $gap: fn.spacing(md)) {
+  display: flex;
+  flex-direction: $direction;
+  gap: $gap;
+}
+
+@mixin focus-ring($color: $color-accent) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline-color: $color;
+    box-shadow: 0 0 0 4px rgba($color, 0.15);
+  }
+}
+
+@mixin surface {
+  background-color: $color-surface;
+  border-radius: $radius-sm;
+  box-shadow: fn.shadow('sm');
+  border: 1px solid $color-border;
+}
+
+
+
+
