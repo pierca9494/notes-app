@@ -62,7 +62,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
         status = HttpStatus.BAD_REQUEST;
         message = 'Required field is missing.';
       } else {
-        // Log unexpected errors but don't expose internal details
         message = 'An unexpected error occurred. Please try again.';
       }
     }

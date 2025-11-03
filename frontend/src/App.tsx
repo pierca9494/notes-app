@@ -70,8 +70,8 @@ function App() {
   const viewConfig = useMemo(() => ({
     active: {
       id: 'active-notes-heading',
-      label: 'Active Notes',
-      hint: 'Archive notes to move them out of the main view.',
+      label: 'Notes',
+      hint: '',
       notes: activeNotes,
       variant: 'active' as const,
       empty: 'No notes yet. Add your first one above ✍️',
@@ -161,10 +161,6 @@ function App() {
   return (
     <div className="app">
       <main className="app__container notes-page">
-        <header className="notes-page__header">
-          <h1>Notes</h1>
-        </header>
-
         <div className="notes-page__body">
           <section className="notes-page__form" aria-label="Create a new note">
             <AddNoteForm onSubmit={addNote} isSubmitting={isCreating} />

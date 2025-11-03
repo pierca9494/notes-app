@@ -10,5 +10,3 @@ import { NotesController } from './notes.controller';
   providers: [NotesService],
 })
 export class NotesModule {}
-
-

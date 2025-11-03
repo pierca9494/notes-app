@@ -40,7 +40,6 @@ async function bootstrap() {
     }),
   );
 
-  // Swagger/OpenAPI Documentation
   const config = new DocumentBuilder()
     .setTitle('Notes API')
     .setDescription('RESTful API for managing notes with support for simple notes and todo items')
