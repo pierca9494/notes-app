@@ -51,6 +51,16 @@ The API is served at `http://localhost:3000/api`. Main endpoints:
 - `PUT /api/notes/:id` – update a note (body: `{ title?, content? }`)
 - `DELETE /api/notes/:id` – remove a note
 
+The backend API is fully documented using **Swagger/OpenAPI 3.0** specification, providing interactive documentation and machine-readable API schemas.
+
+### Accessing the Documentation
+
+When the server is running, the documentation is available at:
+
+- **Swagger UI**: `http://localhost:3000/api/docs` - Interactive API documentation with try-it-out functionality
+- **OpenAPI JSON**: `http://localhost:3000/api/docs-json` - Raw OpenAPI 3.0 specification in JSON format
+
+
 ### Frontend
 
 ```bash
