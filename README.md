@@ -10,7 +10,9 @@ docker compose up --build
 
 That's it! The app will be available at:
 - **Frontend**: http://localhost:5173
+> **For details on funcionalities [frontend README](./frontend/README.md).**
 - **Backend API**: http://localhost:3000/api
+> **For details on funcionalities [backend README](./backend/README.md).**
 - **Swagger Docs**: http://localhost:3000/api/docs
 
 This starts PostgreSQL, runs migrations, builds and serves the frontend, and starts the API server.
