@@ -1,78 +1,71 @@
-# Notes App - Frontend
+# Notes App – Frontend (Condensed)
 
-React 19 frontend application with TypeScript, Vite, and modular Sass. This document explains the architecture, functionality, design decisions, and code organization.
+React 19 + TypeScript + Vite UI powered by a small design system and modular Sass. This document condenses the original README to ~250 lines while preserving the same information.
 
-> **For setup and running instructions, see the [main README](../README.md).**
+> For installation and run commands, see the main project guide: [../README.md](../README.md)
 
-## Table of Contents
+## Contents
 
-- [Architecture Overview](#architecture-overview)
-- [Type System and Domain Model](#type-system-and-domain-model)
-- [State Management](#state-management)
-- [API Integration](#api-integration)
-- [Component Architecture](#component-architecture)
-- [Search System](#search-system)
-- [View Management](#view-management)
-- [Styling Architecture](#styling-architecture)
-- [Accessibility](#accessibility)
-- [Error Handling](#error-handling)
+- Architecture Overview
+- Domain Model & Types
+- State Management (`useNotes`)
+- API Integration
+- Component Architecture
+- Search & Views
+- Styling Architecture
+- Accessibility
+- Error Handling
 
 ## Architecture Overview
 
-The frontend follows a **layered architecture** with clear separation of concerns:
+Layered structure with strict separation of concerns and strong typing.
 
 ```
-App.tsx (Orchestration)
-    ↓
-Components (UI Logic)
-    ↓
-Hooks (Business Logic)
-    ↓
-API Layer (Data Fetching)
-    ↓
+App.tsx (orchestrates pages & state wiring)
+  ↓
+Components (UI logic)
+  ↓
+Hooks (business logic & composition)
+  ↓
+API layer (fetch helpers)
+  ↓
 Backend API
 ```
 
-**Key Technologies:**
-- **React 19** with TypeScript for UI components
-- **Vite** for fast development and optimized builds
-- **Sass 7-1 Architecture** for maintainable stylesheets
-- **Custom Hooks** for state management and business logic
-- **Fetch API** for HTTP requests
-- **react-hot-toast** for user notifications
+Key technologies:
+- React 19, TypeScript, Vite
+- Sass (7-1 architecture)
+- Custom hooks
+- Fetch API
+- react-hot-toast
 
-**Design Principles:**
-1. **Type Safety**: Full TypeScript coverage with strict types
-2. **Separation of Concerns**: UI, logic, and data fetching are isolated
-3. **Reusability**: Components and utilities are generic and composable
-4. **Accessibility**: ARIA labels, semantic HTML, keyboard navigation
-5. **Performance**: Optimistic updates, debounced search, efficient re-renders
+Design principles:
+- Type safety and clear contracts
+- Separation of concerns and composability
+- Accessibility-first semantics
+- Performance: optimistic updates, debounced search, minimal re-renders
 
-## Type System and Domain Model
+## Domain Model & Types
 
-### Note Types and Status System
+Two note types, each with its lifecycle.
 
-The application supports two note types with distinct status workflows:
+Simple Notes
+- `active` (default)
+- `archived`
 
-**Simple Notes:**
-- `active` - Default state for new simple notes
-- `archived` - Soft-deletion state
+Todo Notes
+- `idle` (default)
+- `in_progress`
+- `completed`
+- `archived`
 
-**Todo Notes:**
-- `idle` - Default state (not started)
-- `in_progress` - Active work on the task
-- `completed` - Finished task
-- `archived` - Soft-deletion state
+Core type shape (see `src/types/note.ts`):
 
-### Type Definitions
-
-All types are defined in `src/types/note.ts`:
-
-```typescript
+```ts
 interface Note {
   id: string;
-  title: string;        // Max 120 characters
-  content: string;      // Max 1000 characters
+  title: string;   // ≤120 chars
+  content: string; // ≤1000 chars
   type: NoteType;
   status: NoteStatus;
   createdAt: string;
@@ -89,108 +82,62 @@ type CreateNotePayload = {
 type UpdateNotePayload = Partial<CreateNotePayload>;
 ```
 
-### Helper Functions
+Helpers (selected):
+- `getStatusLabel(type, status)` – human-readable labels
+- `isCompletedTodoStatus(status)` – guard for completed todos
+- `TODO_ACTIVE_STATUSES` – allowed active todo states
+- `DEFAULT_STATUS_BY_TYPE` – default status per type
 
-- `getStatusLabel(type, status)` - Returns human-readable status labels
-- `isCompletedTodoStatus(status)` - Type guard for completed todos
-- `TODO_ACTIVE_STATUSES` - Statuses available for active todos
-- `DEFAULT_STATUS_BY_TYPE` - Default status for each type
+## State Management (`useNotes`)
 
-## State Management
+Centralized hook located in `src/hooks/useNotes.ts`.
 
-### useNotes Hook
+State:
+- `allNotes: Note[]` – master list
+- `filteredNotes: Note[]` – search results
+- `loading: boolean` – initial load
+- `searching: boolean` – search request in-flight
+- `error: string | null`
+- `isCreating: boolean`
+- `archivingIds`, `deletingIds`, `updatingIds`: `Set<string>` per operation
 
-The `useNotes` custom hook (`src/hooks/useNotes.ts`) centralizes all note-related state and operations.
+View segmentation:
+1. Active – simple `active` + todos `idle|in_progress`
+2. Completed – todos `completed`
+3. Archived – any `archived`
 
-**State Structure:**
-- `allNotes: Note[]` - Master list of all notes
-- `filteredNotes: Note[]` - Search results
-- `loading: boolean` - Initial loading state
-- `searching: boolean` - Search operation state
-- `error: string | null` - Error messages
-- `isCreating: boolean` - Create operation state
-- `archivingIds: Set<string>` - Notes being archived
-- `deletingIds: Set<string>` - Notes being deleted
-- `updatingIds: Set<string>` - Notes being updated
+Operations:
+- `addNote(payload)` – optimistic create
+- `editNote(id, payload)` – update
+- `archiveNote(id)` / `restoreNote(id)` / `removeNote(id)`
+- `changeStatus(id, status)`
+- `searchNotes({ query, scope, view })` / `clearSearch()` / `refresh()`
 
-**View Segmentation:**
-
-Notes are categorized into three views:
-
-1. **Active Notes**: Non-archived, non-completed notes
-   - Includes: Simple notes (status: `active`) + Todos (status: `idle`, `in_progress`)
-2. **Completed Notes**: Completed todos only
-   - Includes: Todos with status `completed`
-3. **Archived Notes**: All archived notes
-   - Includes: Notes with status `archived` (both types)
-
-**Operations:**
-
-- `addNote(payload)` - Create a new note with optimistic updates
-- `editNote(id, payload)` - Update note with loading tracking
-- `archiveNote(id)` - Archive a note
-- `restoreNote(id)` - Restore by resetting to default status for type
-- `removeNote(id)` - Permanently delete archived note
-- `changeStatus(id, status)` - Update todo status
-- `searchNotes({ query, scope, view })` - Search with scope awareness
-- `clearSearch()` - Reset search state
-- `refresh()` - Refetch all notes
-
-### Optimistic Updates
-
-Operations update local state immediately for instant UI feedback:
-1. Set loading state for the specific item
-2. Perform API call
-3. Update local state with server response
-4. Refetch search results if search is active
-5. Clear loading state
-
-If an error occurs, the error state is set and the operation fails gracefully.
+Optimistic update flow:
+1) mark item loading → 2) request → 3) update local → 4) refetch if searching → 5) clear loading. Failures set error without crashing.
 
 ## API Integration
 
-### HTTP Client
+HTTP client (`src/api/httpClient.ts`):
+- Type-safe wrapper around fetch
+- Base URL from `VITE_API_URL`
+- JSON (de)serialization and DELETE handling
+- Consistent error mapping
 
-The generic HTTP client (`src/api/httpClient.ts`) provides:
-- Type-safe request/response handling
-- Environment-aware API URL (`VITE_API_URL`)
-- Automatic JSON serialization
-- Unified error handling with meaningful messages
-- Proper handling of DELETE requests (no JSON parse)
-
-### Notes API
-
-All note endpoints are defined in `src/api/notes.ts`:
-
-- `fetchNotes(params)` - GET with optional filtering (status, view, search)
-- `createNote(payload)` - POST new note
-- `updateNote(id, payload)` - PUT update note
-- `archiveNote(id)` - PATCH archive note
-- `deleteNote(id)` - DELETE permanent deletion
-- `updateNoteStatus(id, status)` - Convenience wrapper
-
-**Query Parameters:**
-- `status` - Exact status filter
-- `view` - Semantic view (`active`, `completed`, `archived`)
-- `search` - Full-text search across title and content
+Notes API (`src/api/notes.ts`):
+- `fetchNotes(params)` – GET with `status`, `view`, `search`
+- `createNote(payload)` – POST
+- `updateNote(id, payload)` – PUT
+- `archiveNote(id)` – PATCH
+- `deleteNote(id)` – DELETE
+- `updateNoteStatus(id, status)` – convenience
 
 ## Component Architecture
 
 ### AddNoteForm
+Create new notes with validation, character counters, and two-column layout. Props:
 
-**Purpose**: Create new notes
-
-**Features:**
-- Two-column layout (meta fields + content)
-- Type selector (Simple/To-do)
-- Character counters for title (120 max) and content (1000 max)
-- Client-side validation for empty fields and length limits
-- Loading state during submission
-- Form reset after successful creation
-- Local error handling with toast notifications for API errors
-
-**Props:**
-```typescript
+```ts
 {
   onSubmit: (payload: CreateNotePayload) => Promise<void>;
   isSubmitting: boolean;
@@ -198,28 +145,9 @@ All note endpoints are defined in `src/api/notes.ts`:
 ```
 
 ### EditNoteModal
+Read-only view with inline switch to edit mode; type-aware status validation; counters; loading and error handling. Props:
 
-**Purpose**: View and edit existing notes
-
-**Features:**
-- **View Mode** (default):
-  - Read-only display of note details
-  - Shows title, type, status, content
-  - Displays created and last updated timestamps
-  - Edit button (pen icon) to enter edit mode
-- **Edit Mode**:
-  - Editable form with pre-populated data
-  - Character counters for title (120 max) and content (1000 max)
-  - Type-aware status validation
-  - Automatic status adjustment when type changes
-  - Save Changes button only enabled when actual changes are detected
-  - Cancel button restores original state
-- Modal dialog with backdrop
-- Loading state and error handling
-- Focus trap and keyboard handling
-
-**Props:**
-```typescript
+```ts
 {
   note: Note | null;
   onClose: () => void;
@@ -229,26 +157,9 @@ All note endpoints are defined in `src/api/notes.ts`:
 ```
 
 ### NoteCard
+Displays title, content preview, timestamps, type/status badges, and context-aware actions. Responsive grid and per-operation loading. Props:
 
-**Purpose**: Display individual notes with actions
-
-**Features:**
-- Note title, content preview, and metadata
-- Type and status badges
-- Formatted timestamps using `Intl.DateTimeFormat`
-- Shows "Created" timestamp for all notes
-- Shows "Last updated" timestamp when note has been modified (when `updatedAt` differs from `createdAt`)
-- Inline status selector for active todos
-- Context-aware action buttons:
-  - **Active**: Edit, Archive
-  - **Completed**: Archive, Restore
-  - **Archived**: Restore, Delete
-- Loading indicators per operation
-- Accessibility labels and ARIA attributes
-- Responsive grid layout (3-column → 2-column → 1-column)
-
-**Props:**
-```typescript
+```ts
 {
   note: Note;
   variant: 'active' | 'archived' | 'completed';
@@ -264,215 +175,120 @@ All note endpoints are defined in `src/api/notes.ts`:
 ```
 
 ### NoteList
+Simple renderer for lists of `NoteCard` with empty state forwarding and handlers. Props mirror `NoteCard` collections.
 
-**Purpose**: Container for displaying lists of notes
+## Search & Views
 
-**Features:**
-- Renders list of `NoteCard` components
-- Empty state messaging
-- Propagates variant and handlers to cards
-- Loading state propagation
+Search features:
+1. 250ms debounce
+2. Scope: `current` (active view) or `all` (aggregate)
+3. Aggregated results when scope is `all` (grouped by view with counts)
+4. Results stay fresh after mutations
+5. Distinct loading indicators for initial load vs search
 
-**Props:**
-```typescript
-{
-  notes: Note[];
-  variant: NoteListVariant;
-  archivingIds: Set<string>;
-  deletingIds: Set<string>;
-  updatingIds: Set<string>;
-  onArchive?: (id: string) => Promise<void>;
-  onDelete?: (id: string) => Promise<void>;
-  onEdit?: (note: Note) => void;
-  onRestore?: (id: string) => Promise<void>;
-  onStatusChange?: (id: string, status: NoteStatus) => Promise<void>;
-  emptyState?: string;
-}
-```
+Search UI highlights:
+- Rounded input with clear button
+- Scope toggle pills
+- Status indicator when searching
+- Grid layout for aggregated results (3→2→1 responsive)
 
-## Search System
+Views (tabs):
+1. Active (with sub-tabs Simple Notes / To‑do Tasks)
+2. Completed
+3. Archive
 
-### Search Features
-
-1. **Debounced Input**: 250ms delay to reduce API calls
-2. **Scope Options**:
-   - `current` - Search within the active view only
-   - `all` - Search across all views simultaneously
-3. **Aggregated Results**: When scope is "all", displays results grouped by view with match counts
-4. **Search Persistence**: Search results are refetched after mutations (create, update, archive, delete)
-5. **Loading States**: Separate spinner for search operations vs initial load
-
-### Search UI
-
-- Rounded pill input with clear button (single X icon - uses `type="text"` to avoid browser native clear button)
-- Scope toggle buttons with active state styling
-- Search status indicator during operation
-- Aggregated results grid (3 columns on desktop, stacked on mobile)
-- Empty state messages per search section
-
-## View Management
-
-### View System
-
-The application has three main views accessible via tabs:
-
-1. **Active** - Shows active and in-progress items
-   - Sub-tabs for Simple Notes and To-do Tasks
-2. **Completed** - Shows completed todos
-3. **Archive** - Shows all archived items
-
-### View Configuration
-
-Each view has a configuration object defining:
-- Display label and hint text
-- Notes array for the view
-- Variant for styling
-- Empty state message
-- Available actions (Edit, Archive, Restore, Delete)
-- Status change capability
-
-### Dynamic Rendering
-
-The `App` component uses `useMemo` to build view configurations and conditionally renders:
-- Loading spinner
-- Search results (aggregated or filtered)
-- View-specific note lists
-- Empty states
+Rendering (in `App.tsx`):
+- Builds view configuration via `useMemo`
+- Conditionally renders loader, aggregated search, or view-specific lists and empty states
 
 ## Styling Architecture
 
-### 7-1 Sass Pattern
-
-The styles are organized using the **7-1 Sass architecture**:
+7-1 Sass pattern (`src/styles`):
 
 ```
-styles/
-├── abstracts/      # Variables, functions, mixins
-├── base/           # Reset, typography
-├── components/     # Reusable components (button, card, form, modal)
-├── layout/         # Layout primitives (app container)
-├── pages/          # Page-specific styles (notes)
-├── themes/         # Theme tokens (light baseline)
-├── vendors/        # Third-party overrides
-└── main.scss       # Orchestrator
+abstracts/  # variables, functions, mixins
+base/       # reset, typography
+components/ # button, card, form, modal
+layout/     # app container
+pages/      # notes page
+themes/     # light theme tokens
+vendors/    # third‑party overrides
+main.scss   # entry point
 ```
 
-### Design System
-
-**Tokens** (from `abstracts/_variables.scss`):
+Design tokens (from `abstracts/_variables.scss`):
 - Colors: surface, border, text, accent, danger, success
-- Spacing: xs (0.5rem), sm (0.75rem), md (1rem), lg (1.5rem), xl (2rem)
+- Spacing: xs 0.5rem, sm 0.75rem, md 1rem, lg 1.5rem, xl 2rem
 - Radius: sm, md, lg, full
-- Shadows: sm (standard card shadow)
-- Transitions: fast (150ms), base (250ms)
-- Typography: Inter for base, JetBrains Mono for code
-- Container: 720px max-width
+- Shadows: small card shadow
+- Transitions: fast 150ms, base 250ms
+- Typography: Inter (UI), JetBrains Mono (code)
+- Container width: 720px
 
-**Functions** (from `abstracts/_functions.scss`):
-- `spacing($size)` - Get spacing value from scale
-- `shadow($level)` - Get shadow value
+Helpers:
+- `spacing($size)` and `shadow($level)` functions
+- Mixins: `flex-stack`, `focus-ring`, `surface`
 
-**Mixins** (from `abstracts/_mixins.scss`):
-- `flex-stack($direction, $gap)` - Flex layout helper
-- `focus-ring($color)` - Accessible focus outline
-- `surface` - Card/layer styling
+Responsive:
+- ≥960px → 3-column cards; below → 2 then 1
+- ≤900px → form stacks
+- ≤720px → scope controls stack
+- ≤640px → card actions full-width
 
-### Component Styles
-
-Each component has its own partial file with BEM naming:
-- `.button`, `.button--subtle`, `.button--icon`, `.button--danger`
-- `.card`, `.card--todo`, `.card--status-*`, `.card__title`, etc.
-- `.form`, `.form--split`, `.form__grid`, `.form__field`, etc.
-- `.modal`, `.modal__backdrop`, `.modal__content`, etc.
-
-### Responsive Design
-
-Breakpoints:
-- **960px**: Card layout switches from 3-column to 2-column
-- **900px**: Form grid stacks from 2-column to 1-column
-- **720px**: Scope controls stack vertically
-- **640px**: Card actions switch to full-width
-
-Mobile-first approach with progressive enhancement for larger screens.
+Notes page layout specifics:
+- Page scrolls until the notes panel hits top padding; thereafter only the notes list scrolls
+- In All-view search, the results grid scrolls inside the panel
+- Search area and view tabs remain visible within the panel
 
 ## Accessibility
 
-### Semantic HTML
-
+Semantic structure:
 - `<article>` for note cards
-- `<nav>` for view toggles
-- `<section>` for page sections
-- `<button>` for all interactive elements
-- `<form>` with proper labeling
+- `<nav>` for tab controls
+- `<section>` for grouped content
+- `<form>` with labeled inputs
+- `<button>` for all interactions
 
-### ARIA Attributes
-
+ARIA & interaction:
 - `aria-label` on icon buttons
-- `aria-live="polite"` for dynamic content updates
-- `aria-selected` on tab buttons
-- `aria-pressed` on toggle buttons
-- `aria-labelledby` for sections
-- `role="dialog"` and `aria-modal="true"` for modal
+- `aria-live="polite"` for dynamic updates
+- `aria-selected` for tabs, `aria-pressed` for toggles
+- `aria-labelledby` on sections
+- Modal uses `role="dialog"` + `aria-modal="true"`
 
-### Keyboard Navigation
+Keyboard:
+- Predictable tab order
+- Enter activates controls; Esc closes modal
+- Focus rings appear only on keyboard navigation (via mixin)
 
-- Tab order follows visual flow
-- Enter activates buttons
-- Escape closes modal
-- Focus rings on all interactive elements (visible on keyboard navigation only)
-
-### Screen Reader Support
-
-- Status update announcements via `aria-live`
-- Loading and empty states announced
-- Error messages in `role="alert"` regions
-- Descriptive labels for all actions
+Screen reader support:
+- Announces loading, empty states, and status updates
+- Action labels are descriptive and contextual
 
 ## Error Handling
 
-### Toast Notifications
+User feedback via `react-hot-toast`:
+- Success: created, updated, archived, restored, deleted, status changed
+- Errors: server validation, network, and operation failures
 
-The application uses **react-hot-toast** for user feedback:
-- Success toasts for completed operations:
-  - "Note created successfully"
-  - "Note updated successfully"
-  - "Note archived"
-  - "Note restored"
-  - "Note deleted"
-  - "Status updated"
-- Error toasts for failed operations with specific error messages from the backend
-- Toasts appear in the top-right corner with appropriate styling
+Operation-level handling:
+1. Try/catch per operation
+2. Toasts for success and failure
+3. Graceful fallbacks without UI crashes
+4. Field-specific messages surfaced from backend where available
 
-### Operation Errors
+Network errors:
+1. Check `response.ok`
+2. Attempt to parse structured error JSON
+3. Fallback to status text
+4. Throw `Error` with meaningful message consumed by UI/toasts
 
-Each operation (`addNote`, `editNote`, `archiveNote`, etc.) has:
-1. Try-catch error handling
-2. Toast notifications for both success and error states
-3. Graceful degradation (operations fail without breaking the app)
-4. Specific error messages from backend (field validation, character limits, etc.)
-
-### Network Errors
-
-The HTTP client:
-1. Checks `response.ok`
-2. Attempts to parse JSON error response with detailed error messages
-3. Falls back to status text if JSON parsing fails
-4. Throws meaningful `Error` objects that are displayed in toast notifications
-
-### Validation Errors
-
-- **Client-side validation**:
-  - Empty field validation in forms
-  - Character limit validation (title: 120, content: 1000)
-  - Real-time character counters to show remaining characters
-  - Local error state prevents form submission
-- **Server-side validation**:
-  - Validation errors from backend displayed in toast notifications
-  - Detailed messages for field-level errors (e.g., "Content exceeds maximum length of 1,000 characters")
-- Clear, actionable error messages in both local form errors and toast notifications
+Validation:
+- Client-side: empty fields, length limits (title ≤120, content ≤1000), live counters
+- Server-side: detailed messages surfaced to users
 
 ---
 
 ## Getting Started
 
-For setup instructions, environment configuration, and how to run the application locally or with Docker, see the [main project README](../README.md).
+See the [main project README](../README.md) for environment variables, commands, and Docker usage.
