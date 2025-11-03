@@ -5,48 +5,59 @@
 .notes-page {
   display: flex;
   flex-direction: column;
-  gap: fn.spacing(xl);
+  gap: fn.spacing(md);
   flex: 1;
-  min-height: 0;
+  min-height: 0; 
 
   &__header {
     display: flex;
     flex-direction: column;
-    gap: fn.spacing(xs);
+    gap: 0;
+    flex-shrink: 0;
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: $color-text;
+    }
   }
 
   &__body {
     display: flex;
     flex-direction: column;
-    gap: fn.spacing(lg);
+    gap: fn.spacing(md);
     flex: 1;
     min-height: 0;
   }
 
   &__form {
     @include mixins.surface;
-    padding: fn.spacing(lg);
-    border-radius: $radius-lg;
+    padding: fn.spacing(md);
+    border-radius: $radius-md;
     box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
   }
 
   &__content {
-    flex: 1;
     display: flex;
     flex-direction: column;
+    flex: 1;
     min-height: 0;
   }
 
   &__panel {
-    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
-    gap: fn.spacing(md);
+    gap: fn.spacing(sm);
     background: $color-surface;
-    padding: fn.spacing(lg);
-    border-radius: $radius-lg;
+    padding: fn.spacing(md);
+    border-radius: $radius-md;
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
-    min-height: 0;
+    flex: 1;
+    min-height: 0; 
+    overflow: hidden; 
+    max-height: calc(100vh - var(--app-padding, 0px));
   }
 
   &__actions {
@@ -60,6 +71,9 @@
     gap: fn.spacing(sm);
     align-items: center;
     justify-content: space-between;
+    background: $color-surface;
+    border-bottom: 1px solid $color-border;
+    margin-bottom: fn.spacing(xs);
   }
 
   &__search {
@@ -191,8 +205,9 @@
     display: flex;
     flex-direction: column;
     gap: fn.spacing(md);
-    flex: 1;
-    min-height: 0;
+    flex: 1; 
+    min-height: 0; 
+    overflow: auto; 
   }
 
   &__search-results-header {
@@ -215,12 +230,6 @@
   &__search-results-grid {
     display: grid;
     gap: fn.spacing(md);
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: fn.spacing(xs);
-    margin-right: calc(-1 * fn.spacing(xs));
-    max-height: min(60vh, 520px);
   }
 
   &__search-section {
@@ -315,9 +324,8 @@
     display: flex;
     flex-direction: column;
     gap: fn.spacing(sm);
-    flex: 0 1 auto;
+    flex: 1;
     min-height: 0;
-    overflow: hidden;
   }
 
   &__section-header {
@@ -347,15 +355,14 @@
   }
 
   &__list {
-    flex: 0 1 auto;
-    max-height: min(60vh, 520px);
     display: flex;
     flex-direction: column;
     gap: fn.spacing(sm);
-    overflow-y: auto;
     padding-right: fn.spacing(xs);
     margin-right: calc(-1 * fn.spacing(xs));
+    flex: 1;
     min-height: 0;
+    overflow: auto;
   }
 
   &__empty {
